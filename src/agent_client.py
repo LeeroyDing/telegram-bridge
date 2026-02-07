@@ -15,10 +15,14 @@ async def get_agent_response(chat_id, text, attachments=None, thread_id=None):
     if not context:
         context = AgentContext(config=config_a0, id=context_id, name=f"Telegram_{context_id}")
     
-    # Inject Overseerr and ABS info into context extras
-    context.extras['overseerr_url'] = Config.OVERSEERR_URL
-    context.extras['overseerr_api_key'] = Config.OVERSEERR_API_KEY
-    context.extras['abs_url'] = Config.ABS_URL
+    # Ensure data is a dict
+    if context.data is None:
+        context.data = {}
+        
+    # Inject Overseerr and ABS info into context data
+    context.data['overseerr_url'] = Config.OVERSEERR_URL
+    context.data['overseerr_api_key'] = Config.OVERSEERR_API_KEY
+    context.data['abs_url'] = Config.ABS_URL
     
     message = UserMessage(text, attachments=attachments or [])
     task = context.communicate(message)

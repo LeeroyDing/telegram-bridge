@@ -1,5 +1,6 @@
 import logging
 import subprocess
+import json
 from telegram import Update
 from telegram.ext import ContextTypes
 from ..agent_client import get_agent_response
@@ -15,7 +16,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_id = update.message.chat_id
     thread_id = update.message.message_thread_id
     
-    logger.info(f"Message from @{user.username} ({chat_id}): {text}")
+    logger.info(f"Incoming message from @{user.username} ({chat_id}): {text}")
     
     # Handle Note command/prefix
     if text.lower().startswith("note:") or text.lower().startswith("/note"):
@@ -29,6 +30,24 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # Show typing status
     await context.bot.send_chat_action(chat_id=chat_id, action="typing", message_thread_id=thread_id)
     
-    response = await get_agent_response(chat_id, text, thread_id=thread_id)
-    if response:
-        await update.message.reply_text(response)
+    try:
+        response = await get_agent_response(chat_id, text, thread_id=thread_id)
+        logger.info(f"Agent response received (type: {type(response)})")
+        
+        if response:
+            # If response is a JSON string, try to extract the text field
+            if isinstance(response, str) and response.strip().startswith('{'):
+                try:
+                    data = json.loads(response)
+                    if 'tool_args' in data and 'text' in data['tool_args']:
+                        response = data['tool_args']['text']
+                except:
+                    pass
+            
+            logger.info(f"Sending response to Telegram: {response[:50]}...")
+            await update.message.reply_text(response, parse_mode='Markdown')
+        else:
+            logger.warning("Agent returned an empty response.")
+    except Exception as e:
+        logger.error(f"Error in handle_message: {str(e)}", exc_info=True)
+        await update.message.reply_text(f"⚠️ Error: {str(e)}")
