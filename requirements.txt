@@ -2,3 +2,9 @@ python-telegram-bot
 nest_asyncio
 python-dotenv
 requests
+pytz
+python-socketio
+python-engineio
+bidict
+simple-websocket
+faiss-cpu
